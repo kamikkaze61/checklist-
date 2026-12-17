@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TallerCheck - Checklist de Mantenimiento</title>
+  <meta name="theme-color" content="#1E293B" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            steel: '#1E293B',
+            mechanic: '#F97316',
+            canvas: '#F4F6F8',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #E2E8F0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Hide scrollbar for clean mobile feel */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Custom subtle animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start text-slate-800">
+
+  <!-- Contenedor principal tipo App Android (ancho máximo en escritorio, pantalla completa en móvil) -->
+  <div id="app-shell" class="w-full max-w-md min-h-screen bg-[#F4F6F8] shadow-2xl relative flex flex-col pb-24">
+
+    <!-- ================= BARRA SUPERIOR (APP BAR) ================= -->
+    <header class="bg-[#1E293B] text-white sticky top-0 z-30 shadow-md rounded-b-2xl">
+      <div class="px-4 pt-4 pb-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#F97316] flex items-center justify-center shadow-inner">
+            <!-- Icono llave inglesa -->
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-tight leading-none">TallerCheck</h1>
+            <p class="text-[11px] text-slate-300 font-medium mt-0.5">Bitácora diaria de mecánica</p>
+          </div>
+        </div>
+        <button id="btn-open-data" onclick="switchView('datos')" class="p-2 rounded-xl bg-slate-700/60 hover:bg-slate-700 active:scale-95 transition text-slate-200" title="Respaldo y Datos">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Selector de Fecha (visible en vista 'hoy') -->
+      <div id="date-bar" class="px-3 pb-3.5">
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-1.5 flex items-center justify-between gap-1">
+          <button onclick="changeDay(-1)" class="p-2.5 rounded-lg hover:bg-slate-700 active:scale-95 transition text-slate-200" aria-label="Día anterior">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+          </button>
+
+          <div class="flex-1 flex flex-col items-center relative">
+            <label for="date-picker" class="cursor-pointer flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-700/60 transition">
+              <svg class="w-4 h-4 text-[#F97316]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+              <span id="date-display-label" class="text-sm font-bold text-white capitalize">Hoy</span>
+            </label>
+            <input type="date" id="date-picker" class="sr-only" onchange="onDatePickerChange(this.value)" />
+          </div>
+
+          <button onclick="goToToday()" id="btn-today-pill" class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-[#F97316] text-white hover:bg-orange-600 active:scale-95 transition">
+            Hoy
+          </button>
+
+          <button onclick="changeDay(1)" class="p-2.5 rounded-lg hover:bg-slate-700 active:scale-95 transition text-slate-200" aria-label="Día siguiente">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= VISTA 1: DÍA ACTUAL (DASHBOARD + LISTA) ================= -->
+    <main id="view-hoy" class="flex-1 px-4 pt-4 space-y-4 animate-fade-in">
+      
+      <!-- Resumen rápido (Total autos + Tiempo total) -->
+      <section class="grid grid-cols-2 gap-3">
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-slate-100 text-[#1E293B] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/>
+            </svg>
+          </div>
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Autos del día</p>
+            <p id="stat-total-cars" class="text-xl font-extrabold text-slate-800 leading-tight">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-orange-50 text-[#F97316] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Tiempo total</p>
+            <p id="stat-total-time" class="text-xl font-extrabold text-slate-800 leading-tight">0m</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tarjetas Destacadas: Mejor auto del día & En el que más te demoraste -->
+      <section id="highlights-section" class="space-y-2.5 hidden">
+        <!-- Mejor auto del día -->
+        <div class="bg-gradient-to-br from-emerald-50 to-white rounded-2xl p-3.5 shadow-sm border border-emerald-200/80">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">🏆</span>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Mejor auto del día</span>
+            </div>
+            <span id="best-car-time" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800"></span>
+          </div>
+          <div class="mt-2">
+            <p id="best-car-title" class="text-base font-bold text-slate-900"></p>
+            <p id="best-car-reason" class="text-xs text-emerald-700 font-medium mt-0.5"></p>
+          </div>
+        </div>
+
+        <!-- En el que más te demoraste -->
+        <div class="bg-gradient-to-br from-orange-50 to-white rounded-2xl p-3.5 shadow-sm border border-orange-200/80">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">⏱️</span>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-orange-700">En el que más te demoraste</span>
+            </div>
+            <span id="longest-car-time" class="text-xs font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800"></span>
+          </div>
+          <div class="mt-2">
+            <p id="longest-car-title" class="text-base font-bold text-slate-900"></p>
+            <p id="longest-car-tasks" class="text-xs text-slate-600 mt-0.5 line-clamp-2"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Encabezado lista de autos -->
+      <div class="flex items-center justify-between pt-1">
+        <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wider">Trabajos registrados</h2>
+        <span id="list-count-badge" class="text-xs font-semibold text-slate-400"></span>
+      </div>
+
+      <!-- Contenedor de tarjetas de autos -->
+      <section id="cars-list" class="space-y-3 pb-6"></section>
+
+      <!-- Estado vacío -->
+      <section id="empty-state" class="hidden bg-white rounded-2xl p-8 text-center shadow-sm border border-slate-200/70">
+        <div class="w-16 h-16 mx-auto rounded-full bg-slate-100 flex items-center justify-center text-3xl mb-3">
+          🚗
+        </div>
+        <h3 class="text-base font-bold text-slate-800">Sin autos registrados este día</h3>
+        <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
+          Toca el botón naranja <strong>+</strong> para registrar tu primer trabajo de mantenimiento, o carga ejemplos para probar la app.
+        </p>
+        <div class="mt-4 flex flex-col gap-2">
+          <button onclick="openCarModal()" class="w-full py-3 rounded-xl bg-[#F97316] text-white font-bold text-sm shadow-sm active:scale-95 transition">
+            + Registrar primer auto
+          </button>
+          <button onclick="loadSampleData()" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs hover:bg-slate-200 active:scale-95 transition">
+            Cargar 3 autos de ejemplo para hoy
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= VISTA 2: HISTORIAL DE DÍAS ================= -->
+    <main id="view-historial" class="hidden flex-1 px-4 pt-4 space-y-3 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-800">Historial por días</h2>
+          <p class="text-xs text-slate-500">Toca un día para ver su resumen y trabajos</p>
+        </div>
+      </div>
+      <div id="history-list" class="space-y-2.5 pb-6"></div>
+    </main>
+
+    <!-- ================= VISTA 3: BUSCADOR DE MARCAS Y FICHAS DE ACEITE ================= -->
+    <main id="view-marcas" class="hidden flex-1 px-4 pt-4 space-y-3.5 animate-fade-in">
+      <div>
+        <h2 class="text-lg font-extrabold text-slate-800">Buscador de Marcas y Aceite</h2>
+        <p class="text-xs text-slate-500">Consulta rápido el motor, litros y aceite recomendable de los autos que ya registraste</p>
+      </div>
+
+      <!-- Barra de búsqueda instantánea -->
+      <div class="relative">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
+        </svg>
+        <input
+          type="text"
+          id="brand-search-input"
+          oninput="onBrandSearchInput(this.value)"
+          placeholder="Buscar marca, modelo, motor o aceite (ej: Yaris, 1.5, 5W-30)..."
+          class="w-full pl-10 pr-9 py-3 rounded-2xl border border-slate-200 bg-white text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#F97316]"
+        />
+        <button id="btn-clear-brand-search" onclick="clearBrandSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Chips dinámicos de Marcas registradas -->
+      <div id="brand-filter-chips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+      <!-- Contador de fichas encontradas -->
+      <div class="flex items-center justify-between">
+        <span id="brand-catalog-title" class="text-xs font-bold uppercase tracking-wider text-slate-500">Fichas registradas</span>
+        <span id="brand-catalog-count" class="text-xs font-semibold text-slate-400">0 vehículos</span>
+      </div>
+
+      <!-- Resultados agrupados por Marca + Modelo + Motor -->
+      <div id="brand-catalog-list" class="space-y-3 pb-6"></div>
+    </main>
+
+    <!-- ================= VISTA 4: DATOS Y RESPALDO ================= -->
+    <main id="view-datos" class="hidden flex-1 px-4 pt-4 space-y-4 animate-fade-in">
+      <div>
+        <h2 class="text-lg font-extrabold text-slate-800">Datos y Respaldo</h2>
+        <p class="text-xs text-slate-500">Todo se guarda en tu dispositivo con IndexedDB (incluye fotos).</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+        <h3 class="text-sm font-bold text-slate-800">Copia de seguridad (.json)</h3>
+        <p class="text-xs text-slate-500">Exporta todos tus registros y fotos para guardarlos o pasarlos a otro celular.</p>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="exportBackup()" class="py-3 px-3 rounded-xl bg-[#1E293B] text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            Exportar
+          </button>
+          <label class="py-3 px-3 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer hover:bg-slate-200 active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            Importar
+            <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+        <h3 class="text-sm font-bold text-slate-800">Datos de prueba</h3>
+        <p class="text-xs text-slate-500">Agrega 3 autos de ejemplo en el día seleccionado para ver cómo funcionan las estadísticas.</p>
+        <button onclick="loadSampleData()" class="w-full py-3 rounded-xl bg-orange-50 text-[#F97316] border border-orange-200 font-bold text-xs hover:bg-orange-100 active:scale-95 transition">
+          ⚡ Cargar 3 autos de ejemplo en este día
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70">
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span>Total histórico de registros:</span>
+          <strong id="db-total-count" class="text-slate-800 text-sm">0</strong>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================= BOTÓN FLOTANTE (FAB ANDROID) ================= -->
+    <button id="fab-add" onclick="openCarModal()" class="fixed bottom-20 right-4 sm:right-[calc(50%-210px)] z-30 w-14 h-14 rounded-2xl bg-[#F97316] hover:bg-orange-600 text-white shadow-lg shadow-orange-500/30 flex items-center justify-center active:scale-90 transition" aria-label="Agregar auto">
+      <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+      </svg>
+    </button>
+
+    <!-- ================= BARRA DE NAVEGACIÓN INFERIOR (ANDROID) ================= -->
+    <nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-slate-200 px-3 py-2 flex items-center justify-around gap-1.5 z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
+      <button onclick="switchView('hoy')" id="nav-hoy" class="flex-1 flex flex-col items-center gap-1 py-1.5 rounded-xl text-[#F97316] bg-orange-50 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+        </svg>
+        <span class="text-[11px] font-bold">Día</span>
+      </button>
+
+      <button onclick="switchView('marcas')" id="nav-marcas" class="flex-1 flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-500 hover:bg-slate-100 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
+        </svg>
+        <span class="text-[11px] font-bold">Marcas</span>
+      </button>
+
+      <button onclick="switchView('historial')" id="nav-historial" class="flex-1 flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-500 hover:bg-slate-100 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+        <span class="text-[11px] font-bold">Historial</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- ================= MODAL ASISTENTE EN 2 PASOS (AGREGAR / EDITAR AUTO) ================= -->
+  <div id="car-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-md bg-[#F4F6F8] max-h-[95vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl animate-fade-in">
+      
+      <!-- Header Modal + Barra de Progreso + Mini Cronómetro Persistente -->
+      <div class="bg-[#1E293B] text-white px-4 pt-3.5 pb-3 shrink-0 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 id="modal-title" class="text-base font-extrabold leading-tight">Nuevo trabajo de auto</h2>
+            <p id="step-subtitle" class="text-[11px] text-orange-300 font-semibold mt-0.5">Paso 1 de 2: Auto y Trabajos</p>
+          </div>
+          <button type="button" onclick="closeCarModal()" class="p-1.5 rounded-xl bg-slate-700/70 hover:bg-slate-700 text-slate-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Barra de progreso 2 pasos -->
+        <div class="grid grid-cols-2 gap-2">
+          <div id="prog-bar-1" class="h-1.5 rounded-full bg-[#F97316] transition-all"></div>
+          <div id="prog-bar-2" class="h-1.5 rounded-full bg-slate-600 transition-all"></div>
+        </div>
+
+        <!-- Mini Cronómetro siempre visible en la parte superior -->
+        <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-slate-500" id="sw-indicator"></span>
+            <span class="text-[11px] font-semibold text-slate-300">Cronómetro:</span>
+            <span id="stopwatch-mini-display" class="text-sm font-mono font-extrabold text-white">00:00:00</span>
+          </div>
+          <button type="button" id="btn-sw-mini-toggle" onclick="toggleStopwatch()" class="px-2.5 py-1 rounded-lg bg-[#F97316] hover:bg-orange-600 text-white text-[11px] font-bold active:scale-95 transition">
+            Iniciar
+          </button>
+        </div>
+      </div>
+
+      <!-- Cuerpo Formulario -->
+      <form id="car-form" onsubmit="saveCarForm(event)" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <input type="hidden" id="form-id" />
+
+        <!-- ================= PASO 1: AUTO Y DISTRIBUCIÓN DE TRABAJOS ================= -->
+        <div id="wizard-step-1" class="space-y-4">
+          <!-- Marca, Modelo y Motor -->
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70 space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Marca del auto *</label>
+              <select id="form-brand" onchange="toggleCustomBrand(); updateStep1Gate(); checkKnownVehicleMatch();" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F97316]">
+                <option value="Toyota">Toyota</option>
+                <option value="Chevrolet">Chevrolet</option>
+                <option value="Hyundai">Hyundai</option>
+                <option value="Kia">Kia</option>
+                <option value="Nissan">Nissan</option>
+                <option value="Suzuki">Suzuki</option>
+                <option value="Ford">Ford</option>
+                <option value="Volkswagen">Volkswagen</option>
+                <option value="Mazda">Mazda</option>
+                <option value="Peugeot">Peugeot</option>
+                <option value="Honda">Honda</option>
+                <option value="Mitsubishi">Mitsubishi</option>
+                <option value="Subaru">Subaru</option>
+                <option value="Renault">Renault</option>
+                <option value="Fiat">Fiat</option>
+                <option value="BMW">BMW</option>
+                <option value="Mercedes-Benz">Mercedes-Benz</option>
+                <option value="Chery">Chery</option>
+                <option value="MG">MG</option>
+                <option value="Otra">Otra marca...</option>
+              </select>
+            </div>
+
+            <div id="custom-brand-wrap" class="hidden">
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Especificar marca *</label>
+              <input type="text" id="form-custom-brand" oninput="updateStep1Gate(); checkKnownVehicleMatch();" placeholder="Ej: Citroën, Jeep, Audi..." class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#F97316]" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Modelo / Línea</label>
+                <input type="text" id="form-model" oninput="checkKnownVehicleMatch()" placeholder="Ej: Yaris 2020" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#F97316]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Motor</label>
+                <input type="text" id="form-engine" oninput="checkKnownVehicleMatch()" placeholder="Ej: 1.5 1NZ-FE" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#F97316]" />
+              </div>
+            </div>
+
+            <!-- Alerta inteligente si ya atendiste este modelo antes -->
+            <div id="known-vehicle-banner" class="hidden rounded-xl p-3 bg-sky-50 border border-sky-200 space-y-2 animate-fade-in">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-xs text-sky-900">
+                  <p class="font-extrabold flex items-center gap-1">
+                    <span>📚</span>
+                    <span>Referencia de tu historial</span>
+                  </p>
+                  <p id="known-vehicle-summary" class="font-semibold text-sky-800 mt-0.5"></p>
+                  <p id="known-vehicle-oil" class="text-[11px] font-bold text-sky-700 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="applyKnownVehicleSuggestion()" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold shrink-0 active:scale-95 transition">
+                  Usar datos
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- Especificaciones de Aceite + Comentario -->
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70 space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Datos de aceite (Buscador)</label>
+              <span class="text-[10px] font-semibold text-slate-400">Opcional o desde observaciones</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Litros de aceite</label>
+                <input type="text" id="form-oil-liters" placeholder="Ej: 4.2 L" class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#F97316]" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Aceite recomendable</label>
+                <input type="text" id="form-oil-type" placeholder="Ej: 5W-30 Sintético" class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#F97316]" />
+              </div>
+            </div>
+
+            <!-- Accesos rápidos de viscosidad -->
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="setQuickOilType('0W-20 Sintético')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 hover:text-[#F97316] text-slate-600 text-[11px] font-bold transition">0W-20</button>
+              <button type="button" onclick="setQuickOilType('5W-30 Sintético')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 hover:text-[#F97316] text-slate-600 text-[11px] font-bold transition">5W-30</button>
+              <button type="button" onclick="setQuickOilType('5W-40 Sintético')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 hover:text-[#F97316] text-slate-600 text-[11px] font-bold transition">5W-40</button>
+              <button type="button" onclick="setQuickOilType('10W-40 Semi-sintético')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 hover:text-[#F97316] text-slate-600 text-[11px] font-bold transition">10W-40</button>
+              <button type="button" onclick="setQuickOilType('15W-40 Mineral')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 hover:text-[#F97316] text-slate-600 text-[11px] font-bold transition">15W-40</button>
+            </div>
+
+            <div class="pt-1 border-t border-slate-100">
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Comentario / Observaciones</label>
+              <textarea id="form-comment" oninput="onCommentInputAutoDetect()" rows="3" placeholder="Ej: Hace 3.7 litros de aceite 5W-30 sintético, pastillas delanteras nuevas. Cliente conforme." class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#F97316]"></textarea>
+              <p id="comment-oil-detect-hint" class="hidden text-[11px] font-bold text-emerald-700 mt-1.5"></p>
+            </div>
+          </div>
+            <div id="star-selector" class="flex items-center justify-between px-2"></div>
+          </div>
+
+          <!-- Comentario -->
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70">
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Comentario / Observaciones</label>
+            <textarea id="form-comment" rows="3" placeholder="Ej: Se usó aceite 5W-30 sintético, pastillas delanteras nuevas. Cliente conforme." class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#F97316]"></textarea>
+          </div>
+
+          <!-- Fotos del trabajo -->
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70 space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Fotos del trabajo</label>
+              <span id="photo-count-label" class="text-[11px] font-semibold text-slate-400">0 fotos</span>
+            </div>
+
+            <label class="w-full py-3 px-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.99]">
+              <svg class="w-5 h-5 text-[#F97316]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              <span class="text-xs font-bold text-slate-700">Tomar foto o elegir de galería</span>
+              <input type="file" id="form-photos-input" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event)" />
+            </label>
+
+            <div id="form-photos-preview" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Botones Volver y Guardar -->
+          <div class="grid grid-cols-5 gap-2.5 pt-1 pb-4">
+            <button type="button" onclick="goToWizardStep(1)" class="col-span-2 py-3.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs active:scale-95 transition">
+              ← Paso 1
+            </button>
+            <button type="submit" class="col-span-3 py-3.5 rounded-2xl bg-[#F97316] hover:bg-orange-600 text-white font-extrabold text-sm shadow-md active:scale-95 transition">
+              Guardar Trabajo
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= LIGHTBOX (VER FOTO EN PANTALLA COMPLETA) ================= -->
+  <div id="lightbox" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden bg-black/95 flex items-center justify-center p-4">
+    <button onclick="closeLightbox()" class="absolute top-4 right-4 p-2.5 rounded-full bg-white/15 text-white hover:bg-white/25">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+    <img id="lightbox-img" src="" alt="Foto del trabajo" class="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl" onclick="event.stopPropagation()" />
+  </div>
+
+  <!-- ================= MODAL DE CONFIRMACIÓN PERSONALIZADO ================= -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-2xl p-5 shadow-2xl space-y-4 animate-fade-in">
+      <h3 id="confirm-title" class="text-base font-extrabold text-slate-800">¿Eliminar registro?</h3>
+      <p id="confirm-msg" class="text-xs text-slate-600">Esta acción no se puede deshacer.</p>
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Cancelar</button>
+        <button id="confirm-ok-btn" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-bold text-xs">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOAST DE NOTIFICACIONES ================= -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg transition-all"></div>
+
+  <!-- ================= LÓGICA DE LA APLICACIÓN ================= -->
+  <script>
+    // ---------------- CONSTANTES Y ESTADO ----------------
+    const DB_NAME = 'TallerCheckDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'records';
+
+    const OIL_TASK_NAME = 'Cambio de aceite';
+
+    const DEFAULT_TASKS = [
+      OIL_TASK_NAME,
+      'Cambio de pastillas de frenos',
+      'Cambio de discos de freno',
+      'Cambio de filtro de aire',
+      'Cambio de filtro de cabina/polen',
+      'Cambio de bujías',
+      'Rotación y balanceo',
+      'Revisión de suspensión y tren delantero',
+      'Cambio de batería / sistema eléctrico',
+      'Escaneo / diagnóstico computarizado'
+    ];
+
+    const OIL_SAFETY_ITEMS = [
+      'Apriete de tapón de cárter',
+      'Apriete de filtro de aceite',
+      'Tapa de aceite bien cerrada',
+      'Verificación de nivel en varilla',
+      'Revisión visual sin fugas'
+    ];
+
+    const RATING_TEXTS = {
+      1: '1 / 5 Complicado',
+      2: '2 / 5 Regular',
+      3: '3 / 5 Aceptable',
+      4: '4 / 5 Muy bueno',
+      5: '5 / 5 Excelente'
+    };
+
+    let db = null;
+    let allRecords = [];
+    let selectedDate = getTodayStr();
+    let currentView = 'hoy';
+
+    // Estado del buscador de marcas
+    let brandFilter = 'ALL';
+    let brandSearchQuery = '';
+    let brandListCache = [];
+    let catalogCache = [];
+    let knownVehicleMatch = null;
+
+    // Estado temporal del formulario (Asistente 2 pasos)
+    let wizardStep = 1;
+    let formTasks = [];
+    let formOilChecklist = [];
+    let formRating = 5;
+    let formPhotos = [];
+
+    // Estado del cronómetro
+    let swInterval = null;
+    let swSeconds = 0;
+    let swRunning = false;
+
+    // ---------------- UTILIDADES DE FECHA Y FORMATO ----------------
+    function getTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDateLabel(dateStr) {
+      const today = getTodayStr();
+      if (dateStr === today) return 'Hoy';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const opts = { weekday: 'short', day: 'numeric', month: 'short' };
+      return dateObj.toLocaleDateString('es-ES', opts);
+    }
+
+    function formatDuration(totalMinutes) {
+      const mins = Math.max(0, Math.round(totalMinutes || 0));
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h === 0) return `${m}m`;
+      if (m === 0) return `${h}h`;
+      return `${h}h ${m}m`;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    // ---------------- INDEXEDDB (PERSISTENCIA LOCAL) ----------------
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            const store = database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            store.createIndex('date', 'date', { unique: false });
+          }
+        };
+        request.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll() {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbPut(record) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.put(record);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbDelete(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // ---------------- NAVEGACIÓN Y FECHAS ----------------
+    function switchView(view) {
+      currentView = view;
+      document.getElementById('view-hoy').classList.toggle('hidden', view !== 'hoy');
+      document.getElementById('view-marcas').classList.toggle('hidden', view !== 'marcas');
+      document.getElementById('view-historial').classList.toggle('hidden', view !== 'historial');
+      document.getElementById('view-datos').classList.toggle('hidden', view !== 'datos');
+      document.getElementById('date-bar').classList.toggle('hidden', view !== 'hoy');
+      document.getElementById('fab-add').classList.toggle('hidden', view !== 'hoy');
+
+      // Actualizar estilos barra inferior
+      ['hoy', 'marcas', 'historial'].forEach(v => {
+        const btn = document.getElementById(`nav-${v}`);
+        if (!btn) return;
+        if (v === view) {
+          btn.classList.add('text-[#F97316]', 'bg-orange-50');
+          btn.classList.remove('text-slate-500');
+        } else {
+          btn.classList.remove('text-[#F97316]', 'bg-orange-50');
+          btn.classList.add('text-slate-500');
+        }
+      });
+
+      if (view === 'hoy') renderDayView();
+      if (view === 'marcas') renderBrandsView();
+      if (view === 'historial') renderHistoryView();
+      if (view === 'datos') {
+        document.getElementById('db-total-count').textContent = allRecords.length;
+      }
+    }
+
+    function changeDay(delta) {
+      const [y, m, d] = selectedDate.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d + delta);
+      const ny = dateObj.getFullYear();
+      const nm = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const nd = String(dateObj.getDate()).padStart(2, '0');
+      selectedDate = `${ny}-${nm}-${nd}`;
+      renderDayView();
+    }
+
+    function goToToday() {
+      selectedDate = getTodayStr();
+      renderDayView();
+    }
+
+    function onDatePickerChange(val) {
+      if (!val) return;
+      selectedDate = val;
+      renderDayView();
+    }
+
+    function jumpToDate(dateStr) {
+      selectedDate = dateStr;
+      switchView('hoy');
+    }
+
+    // ---------------- RENDERIZADO DE VISTA DIARIA ----------------
+    function renderDayView() {
+      document.getElementById('date-picker').value = selectedDate;
+      document.getElementById('date-display-label').textContent = formatDateLabel(selectedDate);
+      document.getElementById('btn-today-pill').classList.toggle('opacity-40', selectedDate === getTodayStr());
+
+      const dayRecords = allRecords
+        .filter(r => r.date === selectedDate)
+        .sort((a, b) => b.createdAt - a.createdAt);
+
+      // Estadísticas básicas
+      const totalCars = dayRecords.length;
+      const totalMinutes = dayRecords.reduce((sum, r) => sum + (r.durationMinutes || 0), 0);
+
+      document.getElementById('stat-total-cars').textContent = totalCars;
+      document.getElementById('stat-total-time').textContent = formatDuration(totalMinutes);
+      document.getElementById('list-count-badge').textContent = totalCars === 1 ? '1 auto' : `${totalCars} autos`;
+
+      const highlightsSec = document.getElementById('highlights-section');
+      const emptyState = document.getElementById('empty-state');
+      const listContainer = document.getElementById('cars-list');
+
+      if (totalCars === 0) {
+        highlightsSec.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        listContainer.innerHTML = '';
+        return;
+      }
+
+      highlightsSec.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+
+      // Calcular "Mejor auto del día": mayor calificación, y en empate, menor tiempo
+      const sortedForBest = [...dayRecords].sort((a, b) => {
+        if ((b.rating || 5) !== (a.rating || 5)) return (b.rating || 5) - (a.rating || 5);
+        return (a.durationMinutes || 0) - (b.durationMinutes || 0);
+      });
+      const bestCar = sortedForBest[0];
+
+      // Calcular "En el que más te demoraste": mayor duración
+      const sortedForLongest = [...dayRecords].sort((a, b) => (b.durationMinutes || 0) - (a.durationMinutes || 0));
+      const longestCar = sortedForLongest[0];
+
+      // Rellenar tarjeta Mejor Auto
+      document.getElementById('best-car-title').textContent = `${bestCar.brand}${bestCar.model ? ' ' + bestCar.model : ''}`;
+      document.getElementById('best-car-time').textContent = `${bestCar.rating}★ · ${formatDuration(bestCar.durationMinutes)}`;
+      document.getElementById('best-car-reason').textContent = totalCars === 1
+        ? 'Único auto registrado este día'
+        : `Mejor puntuación (${bestCar.rating}★) y excelente tiempo de entrega`;
+
+      // Rellenar tarjeta Más Demorado
+      document.getElementById('longest-car-title').textContent = `${longestCar.brand}${longestCar.model ? ' ' + longestCar.model : ''}`;
+      document.getElementById('longest-car-time').textContent = formatDuration(longestCar.durationMinutes);
+      const longestCompleted = (longestCar.tasks || []).filter(t => t.done).map(t => t.label);
+      document.getElementById('longest-car-tasks').textContent = totalCars === 1
+        ? (longestCompleted.length ? `Único auto hoy · ${longestCompleted.join(', ')}` : 'Único auto registrado hoy')
+        : (longestCompleted.length ? `Trabajos: ${longestCompleted.join(', ')}` : 'Sin ítems marcados en el checklist');
+
+      // Renderizar tarjetas de autos
+      listContainer.innerHTML = dayRecords.map(car => {
+        const stars = '★'.repeat(car.rating || 5) + '☆'.repeat(5 - (car.rating || 5));
+        const timeRegistered = car.createdAt
+          ? new Date(car.createdAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+          : '';
+
+        const hasVerifiedOil = car.oilChecklist && car.oilChecklist.length === OIL_SAFETY_ITEMS.length && car.oilChecklist.every(i => i.done);
+        const oilInfo = getEffectiveOilInfo(car);
+
+        const tasksHtml = (car.tasks || []).map((t, idx) => `
+          <button onclick="toggleTaskDirect('${car.id}', ${idx})" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition active:scale-95 ${
+            t.done
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              : 'bg-slate-100 text-slate-500 border border-slate-200 line-through opacity-75'
+          }">
+            <span>${t.done ? '✓' : '○'}</span>
+            <span>${escapeHtml(t.label)}</span>
+          </button>
+        `).join('');
+
+        const photosHtml = (car.photos && car.photos.length) ? `
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pt-2">
+            ${car.photos.map(src => `
+              <img src="${src}" onclick="openLightbox('${src}')" class="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0 cursor-pointer active:scale-95 transition" alt="Foto trabajo" />
+            `).join('')}
+          </div>
+        ` : '';
+
+        return `
+          <article class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900 leading-tight">
+                  ${escapeHtml(car.brand)} <span class="font-semibold text-slate-500 text-sm">${escapeHtml(car.model || '')}</span>
+                </h3>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                  <span class="text-xs font-bold text-amber-500 tracking-tight">${stars}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">⏱ ${formatDuration(car.durationMinutes)}</span>
+                  ${car.engine ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-white">⚙️ ${escapeHtml(car.engine)}</span>` : ''}
+                  ${timeRegistered ? `<span class="text-[11px] font-medium text-slate-400">${timeRegistered}</span>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="openCarModal('${car.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 active:scale-95 transition" title="Editar">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                  </svg>
+                </button>
+                <button onclick="askDeleteCar('${car.id}')" class="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 active:scale-95 transition" title="Eliminar">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            ${(oilInfo.liters || oilInfo.type || hasVerifiedOil) ? `
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${hasVerifiedOil ? `
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100/90 border border-emerald-300 text-emerald-800 text-[11px] font-extrabold">
+                    ✓ Checklist aceite OK (5/5)
+                  </span>
+                ` : ''}
+                ${(oilInfo.liters || oilInfo.type) ? `
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
+                    💧 ${escapeHtml([oilInfo.liters, oilInfo.type].filter(Boolean).join(' · '))}
+                  </span>
+                ` : ''}
+              </div>
+            ` : ''}
+
+            ${tasksHtml ? `<div class="flex flex-wrap gap-1.5">${tasksHtml}</div>` : ''}
+
+            ${car.comment ? `
+              <div class="bg-slate-50 rounded-xl p-2.5 text-xs text-slate-700 border border-slate-100 whitespace-pre-line">
+                ${escapeHtml(car.comment)}
+              </div>
+            ` : ''}
+
+            ${photosHtml}
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function toggleTaskDirect(carId, taskIdx) {
+      const car = allRecords.find(r => r.id === carId);
+      if (!car || !car.tasks || !car.tasks[taskIdx]) return;
+      car.tasks[taskIdx].done = !car.tasks[taskIdx].done;
+      await dbPut(car);
+      allRecords = await dbGetAll();
+      renderDayView();
+    }
+
+    // ---------------- RENDERIZADO DE HISTORIAL POR DÍAS ----------------
+    function renderHistoryView() {
+      const container = document.getElementById('history-list');
+      if (!allRecords.length) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center shadow-sm border border-slate-200/70">
+            <div class="text-3xl mb-2">📅</div>
+            <p class="text-sm font-bold text-slate-700">Aún no hay días registrados</p>
+            <p class="text-xs text-slate-500 mt-1">Cuando registres trabajos aparecerán ordenados por fecha aquí.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const grouped = {};
+      allRecords.forEach(r => {
+        if (!grouped[r.date]) grouped[r.date] = [];
+        grouped[r.date].push(r);
+      });
+
+      const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+      container.innerHTML = sortedDates.map(dateStr => {
+        const list = grouped[dateStr];
+        const totalMins = list.reduce((s, r) => s + (r.durationMinutes || 0), 0);
+        const best = [...list].sort((a, b) => ((b.rating || 5) - (a.rating || 5)) || ((a.durationMinutes || 0) - (b.durationMinutes || 0)))[0];
+        return `
+          <button onclick="jumpToDate('${dateStr}')" class="w-full text-left bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 hover:border-[#F97316] active:scale-[0.99] transition space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold text-slate-900 capitalize">${formatDateLabel(dateStr)} <span class="text-[11px] font-semibold text-slate-400">(${dateStr})</span></span>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-orange-50 text-[#F97316]">${list.length} ${list.length === 1 ? 'auto' : 'autos'}</span>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-600">
+              <span>🏆 Mejor: <strong>${escapeHtml(best.brand)} ${escapeHtml(best.model || '')}</strong></span>
+              <span class="font-bold text-slate-700">⏱ ${formatDuration(totalMins)}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // ---------------- DETECCIÓN DE ACEITE Y BUSCADOR DE MARCAS ----------------
+    function parseOilFromComment(comment) {
+      const text = String(comment || '');
+      let liters = '';
+      let type = '';
+
+      // 1) Buscar litros expresados explícitamente (ej: "4.2 litros", "3,7 lts", "4.5 L")
+      const explicitLitersMatch = text.match(/(?:hace|lleva|usa|aceite|capacidad|con)?\s*(\d+(?:[.,]\d+)?)\s*(?:litros?|lts?\.?)(?![a-zA-Z])/i);
+      if (explicitLitersMatch) {
+        liters = `${explicitLitersMatch[1].replace(',', '.')} L`;
+      } else {
+        // Fallback: "3.7L" o "4.2 l" evitando cilindrada precedida por "motor"
+        const shortLitersRegex = /(motor\s+)?(\d+(?:[.,]\d+)?)\s*l\b/ig;
+        let m;
+        while ((m = shortLitersRegex.exec(text)) !== null) {
+          if (!m[1]) {
+            const val = parseFloat(m[2].replace(',', '.'));
+            if (val >= 1.5 && val <= 15) {
+              liters = `${m[2].replace(',', '.')} L`;
+              break;
+            }
+          }
+        }
+      }
+
+      // 2) Buscar viscosidad SAE y tipo (ej: "5W-30 sintético", "10w40 semi")
+      const viscosityMatch = text.match(/\b(\d{1,2})\s*[wW]\s*-?\s*(\d{2})\b(?:\s+(full\s+sint[eé]tico|semi[\s-]?sint[eé]tico|sint[eé]tico|mineral|semi|di[eé]sel))?/i);
+      if (viscosityMatch) {
+        const sae = `${viscosityMatch[1]}W-${viscosityMatch[2]}`;
+        const base = viscosityMatch[3] ? ` ${viscosityMatch[3].trim()}` : '';
+        type = `${sae}${base}`;
+      }
+
+      return { liters, type };
+    }
+
+    function getEffectiveOilInfo(record) {
+      const parsed = parseOilFromComment(record.comment || '');
+      return {
+        liters: (record.oilLiters || '').trim() || parsed.liters,
+        type: (record.oilType || '').trim() || parsed.type
+      };
+    }
+
+    function setQuickOilType(val) {
+      document.getElementById('form-oil-type').value = val;
+    }
+
+    function onCommentInputAutoDetect() {
+      const comment = document.getElementById('form-comment').value;
+      const hint = document.getElementById('comment-oil-detect-hint');
+      const parsed = parseOilFromComment(comment);
+      const manualLiters = document.getElementById('form-oil-liters').value.trim();
+      const manualType = document.getElementById('form-oil-type').value.trim();
+
+      const detectedParts = [];
+      if (!manualLiters && parsed.liters) detectedParts.push(`Litros: ${parsed.liters}`);
+      if (!manualType && parsed.type) detectedParts.push(`Aceite: ${parsed.type}`);
+
+      if (detectedParts.length) {
+        hint.textContent = `✓ Detectado automáticamente para el Buscador: ${detectedParts.join(' · ')}`;
+        hint.classList.remove('hidden');
+      } else {
+        hint.classList.add('hidden');
+      }
+    }
+
+    function buildVehicleCatalog() {
+      const map = new Map();
+      const sorted = [...allRecords].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      sorted.forEach(rec => {
+        const brand = (rec.brand || '').trim();
+        const model = (rec.model || '').trim();
+        const engine = (rec.engine || '').trim();
+        if (!brand) return;
+
+        const key = `${brand.toLowerCase()}|${model.toLowerCase()}|${engine.toLowerCase()}`;
+        const oilInfo = getEffectiveOilInfo(rec);
+
+        if (!map.has(key)) {
+          map.set(key, {
+            brand,
+            model,
+            engine,
+            oilLiters: oilInfo.liters,
+            oilType: oilInfo.type,
+            lastDate: rec.date,
+            lastComment: rec.comment || '',
+            visits: 1,
+            records: [rec]
+          });
+        } else {
+          const entry = map.get(key);
+          entry.visits += 1;
+          entry.records.push(rec);
+          // Si la visita más reciente no tenía dato de aceite, hereda el más reciente que sí lo tenga
+          if (!entry.oilLiters && oilInfo.liters) entry.oilLiters = oilInfo.liters;
+          if (!entry.oilType && oilInfo.type) entry.oilType = oilInfo.type;
+          if (!entry.lastComment && rec.comment) entry.lastComment = rec.comment;
+        }
+      });
+
+      return Array.from(map.values()).sort((a, b) =>
+        a.brand.localeCompare(b.brand, 'es') ||
+        a.model.localeCompare(b.model, 'es') ||
+        a.engine.localeCompare(b.engine, 'es')
+      );
+    }
+
+    function renderBrandsView() {
+      const catalog = buildVehicleCatalog();
+      const brandCounts = {};
+      catalog.forEach(item => {
+        brandCounts[item.brand] = (brandCounts[item.brand] || 0) + 1;
+      });
+
+      brandListCache = Object.keys(brandCounts).sort((a, b) => a.localeCompare(b, 'es'));
+      if (brandFilter !== 'ALL' && !brandCounts[brandFilter]) {
+        brandFilter = 'ALL';
+      }
+
+      // Renderizar chips de marcas
+      const chipsEl = document.getElementById('brand-filter-chips');
+      const allChip = `
+        <button onclick="selectBrandFilter('ALL')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition active:scale-95 ${
+          brandFilter === 'ALL'
+            ? 'bg-[#1E293B] text-white shadow-sm'
+            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+        }">
+          Todas (${catalog.length})
+        </button>
+      `;
+
+      const brandChips = brandListCache.map((brand, idx) => `
+        <button onclick="selectBrandFilterByIndex(${idx})" class="px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition active:scale-95 ${
+          brandFilter === brand
+            ? 'bg-[#F97316] text-white shadow-sm'
+            : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+        }">
+          ${escapeHtml(brand)} (${brandCounts[brand]})
+        </button>
+      `).join('');
+
+      chipsEl.innerHTML = allChip + brandChips;
+
+      // Filtrar catálogo por marca y texto de búsqueda
+      const q = brandSearchQuery.trim().toLowerCase();
+      const filtered = catalog.filter(item => {
+        if (brandFilter !== 'ALL' && item.brand !== brandFilter) return false;
+        if (!q) return true;
+        const haystack = [
+          item.brand,
+          item.model,
+          item.engine,
+          item.oilLiters,
+          item.oilType,
+          item.lastComment
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+
+      catalogCache = filtered;
+      document.getElementById('brand-catalog-title').textContent = brandFilter === 'ALL'
+        ? 'Fichas de todas las marcas'
+        : `Líneas de ${brandFilter}`;
+      document.getElementById('brand-catalog-count').textContent = filtered.length === 1
+        ? '1 vehículo'
+        : `${filtered.length} vehículos`;
+
+      const listEl = document.getElementById('brand-catalog-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center shadow-sm border border-slate-200/70">
+            <div class="text-3xl mb-2">🔍</div>
+            <p class="text-sm font-bold text-slate-700">${catalog.length ? 'Sin coincidencias para tu búsqueda' : 'Todavía no tienes autos en tu catálogo'}</p>
+            <p class="text-xs text-slate-500 mt-1">
+              ${catalog.length
+                ? 'Prueba buscando otra marca, modelo o cilindrada de motor.'
+                : 'Registra tu primer trabajo con marca, modelo, motor y litros de aceite para consultarlos aquí cuando vuelvan.'}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((item, idx) => `
+        <article class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-800 text-white">
+                  ${escapeHtml(item.brand)}
+                </span>
+                ${item.visits > 1 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">Atendido ${item.visits} veces</span>` : ''}
+              </div>
+              <h3 class="text-base font-extrabold text-slate-900 mt-1.5 leading-tight">
+                ${escapeHtml(item.model || 'Modelo sin especificar')}
+              </h3>
+              <p class="text-xs font-semibold text-slate-500 mt-0.5">
+                ⚙️ Motor: <span class="text-slate-800 font-bold">${escapeHtml(item.engine || 'No registrado')}</span>
+              </p>
+            </div>
+            <button onclick="jumpToDate('${item.lastDate}')" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0 active:scale-95 transition">
+              ${formatDateLabel(item.lastDate)} →
+            </button>
+          </div>
+
+          <!-- Ficha destacada de Litros y Aceite Recomendable -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="rounded-xl p-2.5 border ${item.oilLiters ? 'bg-amber-50/80 border-amber-200' : 'bg-slate-50 border-slate-200'}">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider ${item.oilLiters ? 'text-amber-700' : 'text-slate-400'}">💧 Litros de aceite</p>
+              <p class="text-sm font-extrabold mt-0.5 ${item.oilLiters ? 'text-amber-950' : 'text-slate-400'}">
+                ${escapeHtml(item.oilLiters || 'Sin registrar')}
+              </p>
+            </div>
+            <div class="rounded-xl p-2.5 border ${item.oilType ? 'bg-sky-50/80 border-sky-200' : 'bg-slate-50 border-slate-200'}">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider ${item.oilType ? 'text-sky-700' : 'text-slate-400'}">🛢️ Aceite ideal</p>
+              <p class="text-sm font-extrabold mt-0.5 ${item.oilType ? 'text-sky-950' : 'text-slate-400'}">
+                ${escapeHtml(item.oilType || 'Sin registrar')}
+              </p>
+            </div>
+          </div>
+
+          ${item.lastComment ? `
+            <div class="bg-slate-50 rounded-xl p-2.5 text-xs text-slate-600 border border-slate-100 line-clamp-3">
+              <span class="font-bold text-slate-700">Observación:</span> ${escapeHtml(item.lastComment)}
+            </div>
+          ` : ''}
+
+          <button onclick="startNewFromCatalog(${idx})" class="w-full py-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-[#F97316] font-extrabold text-xs active:scale-[0.99] transition">
+            + Registrar nuevo trabajo para este auto
+          </button>
+        </article>
+      `).join('');
+    }
+
+    function selectBrandFilter(brand) {
+      brandFilter = brand;
+      renderBrandsView();
+    }
+
+    function selectBrandFilterByIndex(idx) {
+      brandFilter = brandListCache[idx] || 'ALL';
+      renderBrandsView();
+    }
+
+    function onBrandSearchInput(val) {
+      brandSearchQuery = val;
+      document.getElementById('btn-clear-brand-search').classList.toggle('hidden', !val.trim());
+      renderBrandsView();
+    }
+
+    function clearBrandSearch() {
+      brandSearchQuery = '';
+      document.getElementById('brand-search-input').value = '';
+      document.getElementById('btn-clear-brand-search').classList.add('hidden');
+      renderBrandsView();
+    }
+
+    function startNewFromCatalog(idx) {
+      const entry = catalogCache[idx];
+      if (!entry) return;
+      selectedDate = getTodayStr();
+      openCarModal(null, {
+        brand: entry.brand,
+        model: entry.model,
+        engine: entry.engine,
+        oilLiters: entry.oilLiters,
+        oilType: entry.oilType
+      });
+    }
+
+    function checkKnownVehicleMatch() {
+      const banner = document.getElementById('known-vehicle-banner');
+      if (!banner) return;
+
+      let brand = document.getElementById('form-brand').value;
+      if (brand === 'Otra') {
+        brand = document.getElementById('form-custom-brand').value.trim();
+      }
+      const model = document.getElementById('form-model').value.trim().toLowerCase();
+      const engine = document.getElementById('form-engine').value.trim().toLowerCase();
+
+      if (!brand || (!model && !engine)) {
+        knownVehicleMatch = null;
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const catalog = buildVehicleCatalog();
+      const match = catalog.find(item => {
+        if (item.brand.toLowerCase() !== brand.toLowerCase()) return false;
+        const hasInfo = item.oilLiters || item.oilType || item.engine;
+        if (!hasInfo) return false;
+        const modelMatch = model && item.model.toLowerCase().includes(model);
+        const engineMatch = engine && item.engine.toLowerCase().includes(engine);
+        if (model && engine) return modelMatch && engineMatch;
+        return modelMatch || engineMatch;
+      });
+
+      if (!match) {
+        knownVehicleMatch = null;
+        banner.classList.add('hidden');
+        return;
+      }
+
+      knownVehicleMatch = match;
+      document.getElementById('known-vehicle-summary').textContent = `${match.brand} ${match.model || ''}${match.engine ? ' · Motor ' + match.engine : ''}`;
+      const oilText = [match.oilLiters ? `💧 ${match.oilLiters}` : '', match.oilType ? `🛢️ ${match.oilType}` : ''].filter(Boolean).join('  ');
+      document.getElementById('known-vehicle-oil').textContent = oilText || 'Sin dato de aceite guardado aún';
+      banner.classList.remove('hidden');
+    }
+
+    function applyKnownVehicleSuggestion() {
+      if (!knownVehicleMatch) return;
+      if (knownVehicleMatch.model && !document.getElementById('form-model').value.trim()) {
+        document.getElementById('form-model').value = knownVehicleMatch.model;
+      }
+      if (knownVehicleMatch.engine) {
+        document.getElementById('form-engine').value = knownVehicleMatch.engine;
+      }
+      if (knownVehicleMatch.oilLiters) {
+        document.getElementById('form-oil-liters').value = knownVehicleMatch.oilLiters;
+      }
+      if (knownVehicleMatch.oilType) {
+        document.getElementById('form-oil-type').value = knownVehicleMatch.oilType;
+      }
+      showToast('Motor y datos de aceite aplicados');
+    }
+
+    // ---------------- MODAL FORMULARIO EN 2 PASOS (AGREGAR / EDITAR) ----------------
+    function openCarModal(editId = null, prefill = null) {
+      resetStopwatch();
+      const modal = document.getElementById('car-modal');
+      const title = document.getElementById('modal-title');
+      document.getElementById('car-form').reset();
+      document.getElementById('form-id').value = editId || '';
+      document.getElementById('custom-brand-wrap').classList.add('hidden');
+      document.getElementById('step1-block-warning').classList.add('hidden');
+      document.getElementById('known-vehicle-banner').classList.add('hidden');
+      document.getElementById('comment-oil-detect-hint').classList.add('hidden');
+      knownVehicleMatch = null;
+
+      if (editId) {
+        const car = allRecords.find(r => r.id === editId);
+        if (!car) return;
+        title.textContent = 'Editar trabajo';
+        const brandSelect = document.getElementById('form-brand');
+        const options = Array.from(brandSelect.options).map(o => o.value);
+        if (options.includes(car.brand)) {
+          brandSelect.value = car.brand;
+        } else {
+          brandSelect.value = 'Otra';
+          document.getElementById('custom-brand-wrap').classList.remove('hidden');
+          document.getElementById('form-custom-brand').value = car.brand;
+        }
+        document.getElementById('form-model').value = car.model || '';
+        document.getElementById('form-engine').value = car.engine || '';
+        document.getElementById('form-hours').value = Math.floor((car.durationMinutes || 0) / 60);
+        document.getElementById('form-minutes').value = (car.durationMinutes || 0) % 60;
+        const effOil = getEffectiveOilInfo(car);
+        document.getElementById('form-oil-liters').value = car.oilLiters || effOil.liters || '';
+        document.getElementById('form-oil-type').value = car.oilType || effOil.type || '';
+        document.getElementById('form-comment').value = car.comment || '';
+        formRating = car.rating || 5;
+        formPhotos = [...(car.photos || [])];
+
+        const existingMap = new Map((car.tasks || []).map(t => [t.label, t.done]));
+        formTasks = DEFAULT_TASKS.map(label => ({
+          label,
+          done: existingMap.has(label) ? existingMap.get(label) : false
+        }));
+        (car.tasks || []).forEach(t => {
+          if (!DEFAULT_TASKS.includes(t.label)) {
+            formTasks.push({ label: t.label, done: t.done });
+          }
+        });
+
+        const existingOilMap = new Map((car.oilChecklist || []).map(i => [i.label, i.done]));
+        formOilChecklist = OIL_SAFETY_ITEMS.map(label => ({
+          label,
+          done: existingOilMap.has(label) ? existingOilMap.get(label) : false
+        }));
+      } else {
+        title.textContent = 'Nuevo trabajo de auto';
+        formRating = 5;
+        formPhotos = [];
+        formTasks = DEFAULT_TASKS.map(label => ({ label, done: false }));
+        formOilChecklist = OIL_SAFETY_ITEMS.map(label => ({ label, done: false }));
+
+        if (prefill) {
+          const brandSelect = document.getElementById('form-brand');
+          const options = Array.from(brandSelect.options).map(o => o.value);
+          if (options.includes(prefill.brand)) {
+            brandSelect.value = prefill.brand;
+          } else if (prefill.brand) {
+            brandSelect.value = 'Otra';
+            document.getElementById('custom-brand-wrap').classList.remove('hidden');
+            document.getElementById('form-custom-brand').value = prefill.brand;
+          }
+          document.getElementById('form-model').value = prefill.model || '';
+          document.getElementById('form-engine').value = prefill.engine || '';
+          document.getElementById('form-oil-liters').value = prefill.oilLiters || '';
+          document.getElementById('form-oil-type').value = prefill.oilType || '';
+        }
+      }
+
+      renderFormChecklist();
+      renderStarSelector();
+      renderFormPhotos();
+      goToWizardStep(1);
+      if (!editId) checkKnownVehicleMatch();
+      modal.classList.remove('hidden');
+    }
+
+    function closeCarModal() {
+      resetStopwatch();
+      document.getElementById('car-modal').classList.add('hidden');
+    }
+
+    function goToWizardStep(step) {
+      wizardStep = step;
+      document.getElementById('wizard-step-1').classList.toggle('hidden', step !== 1);
+      document.getElementById('wizard-step-2').classList.toggle('hidden', step !== 2);
+
+      document.getElementById('step-subtitle').textContent = step === 1
+        ? 'Paso 1 de 2: Auto y Trabajos'
+        : 'Paso 2 de 2: Cierre, Fotos y Comentario';
+
+      document.getElementById('prog-bar-2').classList.toggle('bg-[#F97316]', step === 2);
+      document.getElementById('prog-bar-2').classList.toggle('bg-slate-600', step !== 2);
+
+      if (step === 1) updateStep1Gate();
+      document.getElementById('car-form').scrollTop = 0;
+    }
+
+    function getStep1Validation() {
+      let brand = document.getElementById('form-brand').value;
+      if (brand === 'Otra') {
+        brand = document.getElementById('form-custom-brand').value.trim();
+      }
+      if (!brand) {
+        return { valid: false, reason: 'brand', message: 'Escribe el nombre de la marca del auto para continuar.' };
+      }
+
+      const selectedTasks = formTasks.filter(t => t.done);
+      if (selectedTasks.length === 0) {
+        return { valid: false, reason: 'tasks', message: 'Selecciona al menos un trabajo de la lista para pasar al Paso 2.' };
+      }
+
+      const oilSelected = formTasks.some(t => t.label === OIL_TASK_NAME && t.done);
+      if (oilSelected) {
+        const missingOil = formOilChecklist.filter(i => !i.done).map(i => i.label);
+        if (missingOil.length > 0) {
+          return {
+            valid: false,
+            reason: 'oil',
+            message: `Marca todos los controles de cambio de aceite para pasar al siguiente paso. Faltan (${missingOil.length}): ${missingOil.join(', ')}.`
+          };
+        }
+      }
+
+      return { valid: true };
+    }
+
+    function updateStep1Gate() {
+      const check = getStep1Validation();
+      const btn = document.getElementById('btn-next-step');
+      const warnBox = document.getElementById('step1-block-warning');
+
+      if (check.valid) {
+        btn.classList.remove('bg-slate-300', 'text-slate-500', 'shadow-none');
+        btn.classList.add('bg-[#F97316]', 'hover:bg-orange-600', 'text-white', 'shadow-md');
+        warnBox.classList.add('hidden');
+      } else {
+        btn.classList.remove('bg-[#F97316]', 'hover:bg-orange-600', 'text-white', 'shadow-md');
+        btn.classList.add('bg-slate-300', 'text-slate-500', 'shadow-none');
+      }
+    }
+
+    function attemptGoToStep2() {
+      const check = getStep1Validation();
+      if (!check.valid) {
+        const warnBox = document.getElementById('step1-block-warning');
+        document.getElementById('step1-warning-title').textContent = check.reason === 'oil'
+          ? 'Checklist de aceite incompleto'
+          : 'Completa los datos obligatorios';
+        document.getElementById('step1-warning-detail').textContent = check.message;
+        warnBox.classList.remove('hidden');
+        warnBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        showToast('Completa los requisitos para avanzar');
+        return;
+      }
+      goToWizardStep(2);
+    }
+
+    function toggleCustomBrand() {
+      const val = document.getElementById('form-brand').value;
+      document.getElementById('custom-brand-wrap').classList.toggle('hidden', val !== 'Otra');
+    }
+
+    function renderFormChecklist() {
+      const container = document.getElementById('form-checklist-container');
+      const selectedCount = formTasks.filter(t => t.done).length;
+      document.getElementById('selected-tasks-count').textContent = selectedCount === 1
+        ? '1 seleccionado'
+        : `${selectedCount} seleccionados`;
+
+      container.innerHTML = formTasks.map((t, idx) => {
+        const isOil = t.label === OIL_TASK_NAME;
+        let oilSubHtml = '';
+
+        if (isOil && t.done) {
+          const completedOil = formOilChecklist.filter(i => i.done).length;
+          const totalOil = formOilChecklist.length;
+          const allOilDone = completedOil === totalOil;
+
+          oilSubHtml = `
+            <div class="mt-2 ml-1 rounded-2xl p-3.5 border-2 transition-all ${
+              allOilDone
+                ? 'bg-emerald-50/90 border-emerald-400'
+                : 'bg-amber-50/90 border-amber-400'
+            }">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm">${allOilDone ? '✅' : '⚠️'}</span>
+                  <h4 class="text-xs font-extrabold uppercase tracking-wide ${allOilDone ? 'text-emerald-800' : 'text-amber-900'}">
+                    Checklist de Seguridad — Cambio de Aceite
+                  </h4>
+                </div>
+                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                  allOilDone ? 'bg-emerald-200 text-emerald-900' : 'bg-amber-200 text-amber-900'
+                }">
+                  ${allOilDone ? '✓ Completo' : `${completedOil} de ${totalOil}`}
+                </span>
+              </div>
+
+              <div class="space-y-2">
+                ${formOilChecklist.map((item, oilIdx) => `
+                  <label class="flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition active:scale-[0.99] ${
+                    item.done
+                      ? 'bg-white/90 border-emerald-300'
+                      : 'bg-white border-amber-200'
+                  }">
+                    <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleOilSafetyItem(${oilIdx})" class="w-5 h-5 rounded accent-emerald-600 shrink-0" />
+                    <span class="text-xs font-bold leading-snug ${
+                      item.done ? 'line-through text-emerald-700 opacity-80' : 'text-slate-800'
+                    }">${escapeHtml(item.label)}</span>
+                  </label>
+                `).join('')}
+              </div>
+
+              <p class="text-[11px] font-bold mt-2.5 ${allOilDone ? 'text-emerald-700' : 'text-amber-800'}">
+                ${allOilDone
+                  ? '✓ Protocolo de aceite completo. Ya puedes pasar al siguiente paso.'
+                  : 'Debes tachar los 5 controles obligatorios para habilitar el siguiente paso.'}
+              </p>
+            </div>
+          `;
+        }
+
+        return `
+          <div>
+            <label class="flex items-center justify-between gap-2 p-3 rounded-xl border cursor-pointer transition ${
+              t.done ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50 border-slate-200'
+            }">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleFormTask(${idx})" class="w-5 h-5 rounded accent-emerald-600 shrink-0" />
+                <span class="text-sm font-medium ${t.done ? 'text-emerald-900 font-semibold' : 'text-slate-700'}">${escapeHtml(t.label)}</span>
+              </div>
+              ${isOil ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 shrink-0">Checklist obligatorio</span>` : ''}
+            </label>
+            ${oilSubHtml}
+          </div>
+        `;
+      }).join('');
+
+      updateStep1Gate();
+    }
+
+    function toggleFormTask(idx) {
+      formTasks[idx].done = !formTasks[idx].done;
+      renderFormChecklist();
+    }
+
+    function toggleOilSafetyItem(oilIdx) {
+      formOilChecklist[oilIdx].done = !formOilChecklist[oilIdx].done;
+      renderFormChecklist();
+    }
+
+    function addCustomTaskToForm() {
+      const input = document.getElementById('custom-task-input');
+      const val = input.value.trim();
+      if (!val) return;
+      formTasks.push({ label: val, done: true });
+      input.value = '';
+      renderFormChecklist();
+    }
+
+    function renderStarSelector() {
+      const container = document.getElementById('star-selector');
+      document.getElementById('rating-label').textContent = RATING_TEXTS[formRating];
+      container.innerHTML = [1, 2, 3, 4, 5].map(n => `
+        <button type="button" onclick="setFormRating(${n})" class="text-3xl p-1 transition active:scale-90 ${n <= formRating ? 'text-amber-400' : 'text-slate-300'}">
+          ★
+        </button>
+      `).join('');
+    }
+
+    function setFormRating(n) {
+      formRating = n;
+      renderStarSelector();
+    }
+
+    // ---------------- CRONÓMETRO EN VIVO ----------------
+    function toggleStopwatch() {
+      const btn = document.getElementById('btn-sw-toggle');
+      const miniBtn = document.getElementById('btn-sw-mini-toggle');
+      const indicator = document.getElementById('sw-indicator');
+      if (swRunning) {
+        clearInterval(swInterval);
+        swRunning = false;
+        if (btn) btn.textContent = 'Reanudar';
+        if (miniBtn) miniBtn.textContent = 'Reanudar';
+        if (indicator) {
+          indicator.classList.remove('bg-emerald-400', 'animate-pulse');
+          indicator.classList.add('bg-slate-500');
+        }
+      } else {
+        swRunning = true;
+        if (btn) btn.textContent = 'Pausar';
+        if (miniBtn) miniBtn.textContent = 'Pausar';
+        if (indicator) {
+          indicator.classList.remove('bg-slate-500');
+          indicator.classList.add('bg-emerald-400', 'animate-pulse');
+        }
+        swInterval = setInterval(() => {
+          swSeconds++;
+          updateStopwatchDisplay();
+        }, 1000);
+      }
+    }
+
+    function updateStopwatchDisplay() {
+      const h = String(Math.floor(swSeconds / 3600)).padStart(2, '0');
+      const m = String(Math.floor((swSeconds % 3600) / 60)).padStart(2, '0');
+      const s = String(swSeconds % 60).padStart(2, '0');
+      const formatted = `${h}:${m}:${s}`;
+      const mainDisp = document.getElementById('stopwatch-display');
+      const miniDisp = document.getElementById('stopwatch-mini-display');
+      if (mainDisp) mainDisp.textContent = formatted;
+      if (miniDisp) miniDisp.textContent = formatted;
+    }
+
+    function applyStopwatchToTime() {
+      if (swSeconds === 0) return;
+      const totalMins = Math.max(1, Math.round(swSeconds / 60));
+      document.getElementById('form-hours').value = Math.floor(totalMins / 60);
+      document.getElementById('form-minutes').value = totalMins % 60;
+      showToast('Tiempo del cronómetro aplicado');
+    }
+
+    function resetStopwatch() {
+      clearInterval(swInterval);
+      swRunning = false;
+      swSeconds = 0;
+      const btn = document.getElementById('btn-sw-toggle');
+      const miniBtn = document.getElementById('btn-sw-mini-toggle');
+      const indicator = document.getElementById('sw-indicator');
+      if (btn) btn.textContent = 'Iniciar';
+      if (miniBtn) miniBtn.textContent = 'Iniciar';
+      if (indicator) {
+        indicator.classList.remove('bg-emerald-400', 'animate-pulse');
+        indicator.classList.add('bg-slate-500');
+      }
+      updateStopwatchDisplay();
+    }
+
+    // ---------------- FOTOS Y COMPRESIÓN CANVAS ----------------
+    async function handlePhotoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      for (const file of files) {
+        try {
+          const compressed = await compressImage(file, 900, 0.72);
+          formPhotos.push(compressed);
+        } catch (err) {
+          console.error('Error al comprimir foto:', err);
+        }
+      }
+      event.target.value = '';
+      renderFormPhotos();
+    }
+
+    function compressImage(file, maxSize, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > height && width > maxSize) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
+            } else if (height > maxSize) {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderFormPhotos() {
+      const container = document.getElementById('form-photos-preview');
+      document.getElementById('photo-count-label').textContent = `${formPhotos.length} ${formPhotos.length === 1 ? 'foto' : 'fotos'}`;
+      container.innerHTML = formPhotos.map((src, idx) => `
+        <div class="relative aspect-square rounded-xl overflow-hidden border border-slate-200">
+          <img src="${src}" class="w-full h-full object-cover" alt="Miniatura" />
+          <button type="button" onclick="removeFormPhoto(${idx})" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center shadow">
+            ×
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function removeFormPhoto(idx) {
+      formPhotos.splice(idx, 1);
+      renderFormPhotos();
+    }
+
+    // ---------------- GUARDAR Y ELIMINAR REGISTROS ----------------
+    async function saveCarForm(event) {
+      event.preventDefault();
+      const editId = document.getElementById('form-id').value;
+      let brand = document.getElementById('form-brand').value;
+      if (brand === 'Otra') {
+        brand = document.getElementById('form-custom-brand').value.trim();
+        if (!brand) {
+          showToast('Escribe el nombre de la marca');
+          return;
+        }
+      }
+
+      const model = document.getElementById('form-model').value.trim();
+      const engine = document.getElementById('form-engine').value.trim();
+      const hours = parseInt(document.getElementById('form-hours').value, 10) || 0;
+      const minutes = parseInt(document.getElementById('form-minutes').value, 10) || 0;
+      const durationMinutes = hours * 60 + minutes;
+
+      if (durationMinutes <= 0) {
+        showToast('Ingresa un tiempo mayor a 0 minutos');
+        return;
+      }
+
+      const comment = document.getElementById('form-comment').value.trim();
+      const parsedOil = parseOilFromComment(comment);
+      const oilLiters = document.getElementById('form-oil-liters').value.trim() || parsedOil.liters;
+      const oilType = document.getElementById('form-oil-type').value.trim() || parsedOil.type;
+
+      const selectedTasks = formTasks.filter(t => t.done);
+      const oilSelected = selectedTasks.some(t => t.label === OIL_TASK_NAME);
+
+      const existing = editId ? allRecords.find(r => r.id === editId) : null;
+      const record = {
+        id: editId || `car_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        date: existing ? existing.date : selectedDate,
+        brand,
+        model,
+        engine,
+        oilLiters,
+        oilType,
+        durationMinutes,
+        rating: formRating,
+        tasks: selectedTasks,
+        oilChecklist: oilSelected ? formOilChecklist.map(i => ({ ...i })) : [],
+        comment,
+        photos: formPhotos,
+        createdAt: existing ? existing.createdAt : Date.now()
+      };
+
+      await dbPut(record);
+      allRecords = await dbGetAll();
+      closeCarModal();
+      switchView('hoy');
+      showToast(editId ? 'Trabajo actualizado' : 'Auto registrado con éxito');
+    }
+
+    function askDeleteCar(id) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = '¿Eliminar este registro?';
+      document.getElementById('confirm-msg').textContent = 'Se borrarán los datos y fotos de este trabajo.';
+      const okBtn = document.getElementById('confirm-ok-btn');
+      okBtn.onclick = async () => {
+        await dbDelete(id);
+        allRecords = await dbGetAll();
+        closeConfirmModal();
+        renderDayView();
+        showToast('Registro eliminado');
+      };
+      modal.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    // ---------------- LIGHTBOX ----------------
+    function openLightbox(src) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.add('hidden');
+    }
+
+    // ---------------- RESPALDO Y DATOS DE EJEMPLO ----------------
+    function exportBackup() {
+      const dataStr = JSON.stringify({ app: 'TallerCheck', version: 1, records: allRecords }, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `TallerCheck_respaldo_${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo descargado');
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const list = Array.isArray(parsed.records) ? parsed.records : [];
+          for (const rec of list) {
+            if (rec.id && rec.date && rec.brand) {
+              await dbPut(rec);
+            }
+          }
+          allRecords = await dbGetAll();
+          document.getElementById('db-total-count').textContent = allRecords.length;
+          showToast(`Se importaron ${list.length} registros`);
+        } catch (err) {
+          showToast('Archivo de respaldo inválido');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    async function loadSampleData() {
+      const samples = [
+        {
+          id: `sample_1_${Date.now()}`,
+          date: selectedDate,
+          brand: 'Toyota',
+          model: 'Yaris 2020',
+          engine: '1.5 1NZ-FE',
+          oilLiters: '3.7 L',
+          oilType: '5W-30 Sintético',
+          durationMinutes: 40,
+          rating: 5,
+          tasks: [
+            { label: OIL_TASK_NAME, done: true },
+            { label: 'Cambio de filtro de aire', done: true }
+          ],
+          oilChecklist: OIL_SAFETY_ITEMS.map(label => ({ label, done: true })),
+          comment: 'Hace 3.7 litros de aceite 5W-30 sintético y filtro original. Tapón de cárter y filtro verificados sin fugas.',
+          photos: [],
+          createdAt: Date.now() - 3600000
+        },
+        {
+          id: `sample_2_${Date.now()}`,
+          date: selectedDate,
+          brand: 'Chevrolet',
+          model: 'Sail 2018',
+          engine: '1.4 DOHC',
+          oilLiters: '3.75 L',
+          oilType: '5W-30 Sintético',
+          durationMinutes: 135,
+          rating: 4,
+          tasks: [
+            { label: 'Cambio de pastillas de frenos', done: true },
+            { label: 'Revisión de suspensión y tren delantero', done: true },
+            { label: 'Escaneo / diagnóstico computarizado', done: true }
+          ],
+          oilChecklist: [],
+          comment: 'Pernos de mordaza muy apretados, se limpiaron guías y se borró código de sensor ABS. Aceite recomendado 3.75 litros 5W-30.',
+          photos: [],
+          createdAt: Date.now() - 1800000
+        },
+        {
+          id: `sample_3_${Date.now()}`,
+          date: selectedDate,
+          brand: 'Hyundai',
+          model: 'Accent 2021',
+          engine: '1.4 Kappa',
+          oilLiters: '3.6 L',
+          oilType: '5W-30 Sintético',
+          durationMinutes: 65,
+          rating: 5,
+          tasks: [
+            { label: 'Cambio de bujías', done: true },
+            { label: 'Cambio de filtro de cabina/polen', done: true }
+          ],
+          oilChecklist: [],
+          comment: 'Cambio de 4 bujías iridio y filtro de cabina. Motor quedó parejo. Lleva 3.6 litros de aceite 5W-30.',
+          photos: [],
+          createdAt: Date.now() - 600000
+        }
+      ];
+
+      for (const s of samples) {
+        await dbPut(s);
+      }
+      allRecords = await dbGetAll();
+      switchView('hoy');
+      showToast('3 autos de ejemplo cargados');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ---------------- INICIALIZACIÓN ----------------
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        await initDB();
+        allRecords = await dbGetAll();
+        renderDayView();
+      } catch (err) {
+        console.error('Error iniciando IndexedDB:', err);
+        showToast('Error al cargar almacenamiento local');
+      }
+    });
+  </script>
+</body>
+</html>
